@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Catering - Gestiune Produse</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #333; }
+        nav { background: #2c3e50; padding: 15px 30px; display: flex; gap: 25px; }
+        nav a { color: white; text-decoration: none; font-weight: bold; }
+        nav a.active { color: #f39c12; }
+        .container { max-width: 1150px; margin: 25px auto; padding: 0 20px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 25px; }
+        h2 { margin-top: 0; color: #2c3e50; }
+        form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+        input, select, button { padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        button { background: #27ae60; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button.edit { background: #2980b9; }
+        button.delete { background: #c0392b; }
+        button.cancel { background: #7f8c8d; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #ecf0f1; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="index.html" class="active">Gestiune Produse</a>
+    <a href="comenzi.html">Gestiune Comenzi</a>
+    <a href="personal.html">Gestiune Personal</a>
+    <a href="stoc.html">Gestiune Stoc Marfă</a>
+</nav>
+
+<div class="container">
+    <div class="card">
+        <h2>Categorii Preparate</h2>
+        <form id="form-cat">
+            <input type="hidden" id="cat-id">
+            <input type="text" id="cat-nume" placeholder="Nume categorie" required>
+            <button type="submit" id="btn-save-cat">Adaugă Categorie</button>
+            <button type="button" class="cancel" id="btn-cancel-cat" style="display:none;" onclick="resetFormCat()">Anulează</button>
+        </form>
+        <table>
+            <thead><tr><th>ID</th><th>Nume</th><th>Acțiuni</th></tr></thead>
+            <tbody id="tabel-cat"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Preparate Culinare (Produse)</h2>
+        <form id="form-prod">
+            <input type="hidden" id="prod-id">
+            <input type="text" id="prod-nume" placeholder="Nume preparat" required>
+            <input type="text" id="prod-gramaj" placeholder="Gramaj (ex: 350g / 500ml)" required>
+            <input type="number" step="0.01" id="prod-pret" placeholder="Preț (RON)" required>
+            <select id="prod-cat" required></select>
+            <select id="prod-disp">
+                <option value="true">Disponibil</option>
+                <option value="false">Indisponibil</option>
+            </select>
+            <button type="submit" id="btn-save-prod">Adaugă Produs</button>
+            <button type="button" class="cancel" id="btn-cancel-prod" style="display:none;" onclick="resetFormProd()">Anulează</button>
+        </form>
+        <table>
+            <thead><tr><th>ID</th><th>Nume</th><th>Gramaj</th><th>Preț</th><th>Categorie</th><th>Disponibil</th><th>Acțiuni</th></tr></thead>
+            <tbody id="tabel-prod"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function incarcaCategorii() {
+        const res = await fetch('/api/categorii-produse');
+        const date = await res.json();
+        const tbody = document.getElementById('tabel-cat');
+        const select = document.getElementById('prod-cat');
+        tbody.innerHTML = '';
+        select.innerHTML = '<option value="">Alege categoria...</option>';
+        date.forEach(c => {
+            const enc = encodeURIComponent(JSON.stringify(c));
+            tbody.innerHTML += `<tr>
+                <td>${c.id}</td><td>${c.nume}</td>
+                <td>
+                    <button class="edit" onclick="editeazaCat('${enc}')">Editează</button>
+                    <button class="delete" onclick="stergeCat(${c.id})">Șterge</button>
+                </td></tr>`;
+            select.innerHTML += `<option value="${c.id}">${c.nume}</option>`;
+        });
+    }
+
+    document.getElementById('form-cat').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('cat-id').value;
+        const payload = { nume: document.getElementById('cat-nume').value };
+        const res = await fetch(id ? `/api/categorii-produse/${id}` : '/api/categorii-produse', {
+            method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        if (!res.ok) return alert((await res.json()).error);
+        resetFormCat(); incarcaCategorii(); incarcaProduse();
+    });
+
+    function editeazaCat(enc) {
+        const c = JSON.parse(decodeURIComponent(enc));
+        document.getElementById('cat-id').value = c.id;
+        document.getElementById('cat-nume').value = c.nume;
+        document.getElementById('btn-save-cat').textContent = 'Actualizează';
+        document.getElementById('btn-cancel-cat').style.display = 'inline-block';
+    }
+
+    function resetFormCat() {
+        document.getElementById('form-cat').reset(); document.getElementById('cat-id').value = '';
+        document.getElementById('btn-save-cat').textContent = 'Adaugă Categorie';
+        document.getElementById('btn-cancel-cat').style.display = 'none';
+    }
+
+    async function stergeCat(id) {
+        if (!confirm('Sigur ștergi această categorie?')) return;
+        const res = await fetch(`/api/categorii-produse/${id}`, { method: 'DELETE' });
+        if (!res.ok) return alert((await res.json()).error);
+        incarcaCategorii(); incarcaProduse();
+    }
+
+    async function incarcaProduse() {
+        const res = await fetch('/api/produse');
+        const date = await res.json();
+        const tbody = document.getElementById('tabel-prod');
+        tbody.innerHTML = '';
+        date.forEach(p => {
+            const enc = encodeURIComponent(JSON.stringify(p));
+            tbody.innerHTML += `<tr>
+                <td>${p.id}</td><td>${p.nume}</td><td><strong>${p.gramaj}</strong></td>
+                <td>${p.pret} RON</td><td>${p.nume_categorie}</td><td>${p.disponibil ? 'Da' : 'Nu'}</td>
+                <td>
+                    <button class="edit" onclick="editeazaProd('${enc}')">Editează</button>
+                    <button class="delete" onclick="stergeProd(${p.id})">Șterge</button>
+                </td></tr>`;
+        });
+    }
+
+    document.getElementById('form-prod').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('prod-id').value;
+        const payload = {
+            nume: document.getElementById('prod-nume').value,
+            gramaj: document.getElementById('prod-gramaj').value,
+            pret: parseFloat(document.getElementById('prod-pret').value),
+            id_categorie: parseInt(document.getElementById('prod-cat').value),
+            disponibil: document.getElementById('prod-disp').value === 'true'
+        };
+        const res = await fetch(id ? `/api/produse/${id}` : '/api/produse', {
+            method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        if (!res.ok) return alert((await res.json()).error);
+        resetFormProd(); incarcaProduse();
+    });
+
+    function editeazaProd(enc) {
+        const p = JSON.parse(decodeURIComponent(enc));
+        document.getElementById('prod-id').value = p.id;
+        document.getElementById('prod-nume').value = p.nume;
+        document.getElementById('prod-gramaj').value = p.gramaj;
+        document.getElementById('prod-pret').value = p.pret;
+        document.getElementById('prod-cat').value = p.id_categorie;
+        document.getElementById('prod-disp').value = p.disponibil.toString();
+        document.getElementById('btn-save-prod').textContent = 'Actualizează';
+        document.getElementById('btn-cancel-prod').style.display = 'inline-block';
+    }
+
+    function resetFormProd() {
+        document.getElementById('form-prod').reset(); document.getElementById('prod-id').value = '';
+        document.getElementById('btn-save-prod').textContent = 'Adaugă Produs';
+        document.getElementById('btn-cancel-prod').style.display = 'none';
+    }
+
+    async function stergeProd(id) {
+        if (!confirm('Sigur ștergi acest produs?')) return;
+        const res = await fetch(`/api/produse/${id}`, { method: 'DELETE' });
+        if (!res.ok) return alert('Produsul nu poate fi șters deoarece există în comenzi înregistrate.');
+        incarcaProduse();
+    }
+
+    incarcaCategorii().then(incarcaProduse);
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Catering - Gestiune Personal</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #333; }
+        nav { background: #2c3e50; padding: 15px 30px; display: flex; gap: 25px; }
+        nav a { color: white; text-decoration: none; font-weight: bold; }
+        nav a.active { color: #f39c12; }
+        .container { max-width: 1150px; margin: 25px auto; padding: 0 20px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 25px; }
+        h2 { margin-top: 0; color: #2c3e50; }
+        form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+        input, select, button { padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        button { background: #27ae60; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button.edit { background: #2980b9; }
+        button.delete { background: #c0392b; }
+        button.cancel { background: #7f8c8d; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #ecf0f1; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="index.html">Gestiune Produse</a>
+    <a href="comenzi.html">Gestiune Comenzi</a>
+    <a href="personal.html" class="active">Gestiune Personal</a>
+    <a href="stoc.html">Gestiune Stoc Marfă</a>
+</nav>
+
+<div class="container">
+    <div class="card">
+        <h2>Echipa Catering (Personal)</h2>
+        <form id="form-pers">
+            <input type="hidden" id="pers-id">
+            <input type="text" id="pers-nume" placeholder="Nume complet" required>
+            <input type="email" id="pers-email" placeholder="Email" required>
+            <input type="text" id="pers-tel" placeholder="Telefon">
+            <input type="text" id="pers-functie" placeholder="Funcție (ex: Bucătar, Livrator)" required>
+            <input type="number" step="0.01" id="pers-salariu" placeholder="Salariu (RON)" required>
+            <select id="pers-rol" required></select>
+            <button type="submit" id="btn-save-pers">Adaugă Angajat</button>
+            <button type="button" class="cancel" id="btn-cancel-pers" style="display:none;" onclick="resetFormPers()">Anulează</button>
+        </form>
+        <table>
+            <thead><tr><th>ID</th><th>Nume</th><th>Email</th><th>Telefon</th><th>Funcție</th><th>Rol Sistem</th><th>Salariu</th><th>Acțiuni</th></tr></thead>
+            <tbody id="tabel-pers"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function incarcaRoluri() {
+        const res = await fetch('/api/roluri');
+        const date = await res.json();
+        const select = document.getElementById('pers-rol');
+        select.innerHTML = '<option value="">Alege rolul...</option>';
+        date.forEach(r => select.innerHTML += `<option value="${r.id}">${r.nume}</option>`);
+    }
+
+    async function incarcaPersonal() {
+        const res = await fetch('/api/personal');
+        const date = await res.json();
+        const tbody = document.getElementById('tabel-pers');
+        tbody.innerHTML = '';
+        date.forEach(p => {
+            const enc = encodeURIComponent(JSON.stringify(p));
+            tbody.innerHTML += `<tr>
+                <td>${p.id}</td><td>${p.nume}</td><td>${p.email}</td><td>${p.telefon || '-'}</td>
+                <td>${p.functie}</td><td><strong>${p.nume_rol}</strong></td><td>${p.salariu} RON</td>
+                <td>
+                    <button class="edit" onclick="editeazaPers('${enc}')">Editează</button>
+                    <button class="delete" onclick="stergePers(${p.id})">Șterge</button>
+                </td></tr>`;
+        });
+    }
+
+    document.getElementById('form-pers').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('pers-id').value;
+        const payload = {
+            nume: document.getElementById('pers-nume').value,
+            email: document.getElementById('pers-email').value,
+            telefon: document.getElementById('pers-tel').value,
+            functie: document.getElementById('pers-functie').value,
+            salariu: parseFloat(document.getElementById('pers-salariu').value) || 0,
+            id_rol: parseInt(document.getElementById('pers-rol').value)
+        };
+        const res = await fetch(id ? `/api/personal/${id}` : '/api/personal', {
+            method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        if (!res.ok) return alert((await res.json()).error);
+        resetFormPers(); incarcaPersonal();
+    });
+
+    function editeazaPers(enc) {
+        const p = JSON.parse(decodeURIComponent(enc));
+        document.getElementById('pers-id').value = p.id;
+        document.getElementById('pers-nume').value = p.nume;
+        document.getElementById('pers-email').value = p.email;
+        document.getElementById('pers-tel').value = p.telefon || '';
+        document.getElementById('pers-functie').value = p.functie;
+        document.getElementById('pers-salariu').value = p.salariu;
+        document.getElementById('pers-rol').value = p.id_rol;
+        document.getElementById('btn-save-pers').textContent = 'Actualizează';
+        document.getElementById('btn-cancel-pers').style.display = 'inline-block';
+    }
+
+    function resetFormPers() {
+        document.getElementById('form-pers').reset(); document.getElementById('pers-id').value = '';
+        document.getElementById('btn-save-pers').textContent = 'Adaugă Angajat';
+        document.getElementById('btn-cancel-pers').style.display = 'none';
+    }
+
+    async function stergePers(id) {
+        if (!confirm('Sigur ștergi acest angajat?')) return;
+        const res = await fetch(`/api/personal/${id}`, { method: 'DELETE' });
+        if (!res.ok) return alert('Angajatul nu poate fi șters deoarece are comenzi asociate.');
+        incarcaPersonal();
+    }
+
+    incarcaRoluri().then(incarcaPersonal);
+</script>
+</body>
+</html>
