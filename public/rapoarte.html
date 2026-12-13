@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rapoarte — Bistro Catering</title>
+    <link rel="stylesheet" href="css/bistro.css" />
+</head>
+<body>
+<section class="page-header">
+    <div class="container">
+        <h1>Rapoarte & Export Date</h1>
+        <p>Generează și descarcă situațiile actualizate din baza de date PostgreSQL în formatele PDF, Excel și CSV.</p>
+    </div>
+</section>
+
+<section class="section-white">
+    <div class="container">
+        <div class="grid-cards">
+            <div class="bistro-card">
+                <div class="card-icon">📄</div>
+                <h3>Raport Executiv PDF</h3>
+                <p style="font-size: 14px; color: var(--text-light); margin: 10px 0 20px;">
+                    Document formatat pentru prezentare cu sumarul comenzilor recente și valorile totale.
+                </p>
+                <a href="/api/rapoarte/pdf" class="btn-pill btn-primary">Descarcă PDF</a>
+            </div>
+
+            <div class="bistro-card">
+                <div class="card-icon">📊</div>
+                <h3>Registru Excel (.xlsx)</h3>
+                <p style="font-size: 14px; color: var(--text-light); margin: 10px 0 20px;">
+                    Foaie de calcul structurată cu catalogul complet al celor 71 de produse.
+                </p>
+                <a href="/api/rapoarte/excel" class="btn-pill btn-primary">Descarcă Excel</a>
+            </div>
+
+            <div class="bistro-card">
+                <div class="card-icon">📑</div>
+                <h3>Export Date CSV</h3>
+                <p style="font-size: 14px; color: var(--text-light); margin: 10px 0 20px;">
+                    Fișier tabular universal compatibil cu orice instrument de analiză de date.
+                </p>
+                <a href="/api/rapoarte/csv" class="btn-pill btn-outline">Descarcă CSV</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script src="js/layout.js"></script>
+</body>
+</html>

@@ -1,196 +1,312 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-    <meta charset="UTF-8">
-    <title>Catering - Gestiune Stoc Marfă</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #333; }
-        nav { background: #2c3e50; padding: 15px 30px; display: flex; gap: 25px; }
-        nav a { color: white; text-decoration: none; font-weight: bold; }
-        nav a.active { color: #f39c12; }
-        .container { max-width: 1150px; margin: 25px auto; padding: 0 20px; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 25px; }
-        h2 { margin-top: 0; color: #2c3e50; }
-        form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
-        input, select, button { padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
-        button { background: #27ae60; color: white; border: none; cursor: pointer; font-weight: bold; }
-        button.edit { background: #2980b9; }
-        button.delete { background: #c0392b; }
-        button.cancel { background: #7f8c8d; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
-        th { background: #ecf0f1; }
-        .badge-ok { background: #27ae60; color: white; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
-        .badge-low { background: #c0392b; color: white; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
-    </style>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stoc Marfă — Bistro Catering</title>
+    <link rel="stylesheet" href="css/bistro.css" />
 </head>
 <body>
 
-<nav>
-    <a href="index.html">Gestiune Produse</a>
-    <a href="comenzi.html">Gestiune Comenzi</a>
-    <a href="personal.html">Gestiune Personal</a>
-    <a href="stoc.html" class="active">Gestiune Stoc Marfă</a>
-</nav>
-
-<div class="container">
-    <div class="card">
-        <h2>Categorii Marfă</h2>
-        <form id="form-catm">
-            <input type="hidden" id="catm-id">
-            <input type="text" id="catm-nume" placeholder="Nume categorie marfă" required>
-            <button type="submit" id="btn-save-catm">Adaugă Categorie</button>
-            <button type="button" class="cancel" id="btn-cancel-catm" style="display:none;" onclick="resetFormCatm()">Anulează</button>
-        </form>
-        <table>
-            <thead><tr><th>ID</th><th>Categorie</th><th>Acțiuni</th></tr></thead>
-            <tbody id="tabel-catm"></tbody>
-        </table>
+<section class="page-header">
+    <div class="container">
+        <h1>Gestiune Stocuri & Materii Prime</h1>
+        <p>Monitorizarea inventarului din bucătărie, a pragurilor minime de aprovizionare și a categoriilor de marfă.</p>
     </div>
+</section>
 
-    <div class="card">
-        <h2>Stoc Materii Prime și Băuturi</h2>
-        <form id="form-stoc">
-            <input type="hidden" id="stoc-id">
-            <input type="text" id="stoc-nume" placeholder="Denumire marfă (ex: Piept pui)" required>
-            <input type="number" step="0.01" id="stoc-cant" placeholder="Cantitate" required>
-            <select id="stoc-um">
-                <option value="kg">kg</option>
-                <option value="litri">litri</option>
-                <option value="buc">buc</option>
+<!-- SECȚIUNE 1: CATEGORII MARFĂ -->
+<section class="section-cream" id="sectiune-cat-marfa">
+    <div class="container">
+        <h2 style="font-size: 30px; margin-bottom: 6px;">Categorii Marfă</h2>
+        <p style="color: var(--text-light); font-size: 14px;">Clasificarea materiilor prime din depozit (ex: Lactate, Carne, Legume, Condimente).</p>
+
+        <form id="formCatMarfa" class="form-grid" style="grid-template-columns: 2fr auto auto;">
+            <input type="hidden" id="editCatMarfaId" />
+            <input type="text" id="numeCatMarfa" placeholder="Nume categorie marfă" required />
+            <button type="submit" id="btnSubmitCatMarfa" class="btn-pill btn-primary">Adaugă Categorie</button>
+            <button type="button" id="btnCancelCatMarfa" class="btn-pill btn-outline" style="display: none;">Anulează</button>
+        </form>
+
+        <div class="table-wrapper">
+            <table class="bistro-table">
+                <thead>
+                <tr>
+                    <th style="width: 80px;">ID</th>
+                    <th>Categorie Marfă</th>
+                    <th style="width: 220px;">Acțiuni</th>
+                </tr>
+                </thead>
+                <tbody id="tabelCatMarfa"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- SECȚIUNE 2: STOC MARFĂ -->
+<section class="section-white" id="sectiune-stoc">
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+            <div>
+                <h2 style="font-size: 30px; margin-bottom: 6px;">Inventar Stoc Marfă</h2>
+                <p style="color: var(--text-light); font-size: 14px;">Articolele aflate sub stocul minim sunt semnalate automat cu etichetă roșie.</p>
+            </div>
+            <div style="min-width: 240px;">
+                <select id="filtruStocStatus" class="form-control">
+                    <option value="toate">Toate articolele</option>
+                    <option value="critic">Doar stoc critic (sub minim)</option>
+                </select>
+            </div>
+        </div>
+
+        <form id="formStoc" class="form-grid">
+            <input type="hidden" id="editStocId" />
+            <input type="text" id="stocNume" placeholder="Denumire ingredient / marfă" required />
+            <select id="stocCategorie" required>
+                <option value="">Alege categoria...</option>
             </select>
-            <input type="number" step="0.01" id="stoc-min" placeholder="Stoc minim alertă" value="5">
-            <input type="number" step="0.01" id="stoc-pret" placeholder="Preț achiziție (RON)">
-            <select id="stoc-cat" required></select>
-            <button type="submit" id="btn-save-stoc">Adaugă în Stoc</button>
-            <button type="button" class="cancel" id="btn-cancel-stoc" style="display:none;" onclick="resetFormStoc()">Anulează</button>
+            <input type="number" step="0.01" id="stocCantitate" placeholder="Cantitate curentă" required />
+            <input type="text" id="stocUnitate" list="unitatiList" placeholder="UM (kg, litri, buc)" required />
+            <datalist id="unitatiList">
+                <option value="kg">
+                <option value="litri">
+                <option value="buc">
+                <option value="g">
+                <option value="pachete">
+            </datalist>
+            <input type="number" step="0.01" id="stocMinim" placeholder="Stoc minim alertă" required />
+            <input type="number" step="0.01" id="stocPret" placeholder="Preț achiziție (RON)" required />
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" id="btnSubmitStoc" class="btn-pill btn-primary" style="width: 100%;">Adaugă în Stoc</button>
+                <button type="button" id="btnCancelStoc" class="btn-pill btn-outline" style="display: none;">Anulează</button>
+            </div>
         </form>
-        <table>
-            <thead><tr><th>ID</th><th>Articol</th><th>Categorie</th><th>Cantitate</th><th>Stoc Minim</th><th>Preț Achiziție</th><th>Status Stoc</th><th>Acțiuni</th></tr></thead>
-            <tbody id="tabel-stoc"></tbody>
-        </table>
-    </div>
-</div>
 
+        <div class="table-wrapper">
+            <table class="bistro-table">
+                <thead>
+                <tr>
+                    <th style="width: 70px;">ID</th>
+                    <th>Ingredient / Marfă</th>
+                    <th>Categorie</th>
+                    <th>Cantitate</th>
+                    <th>Stoc Minim</th>
+                    <th>Status</th>
+                    <th>Preț Achiziție</th>
+                    <th style="width: 210px;">Acțiuni</th>
+                </tr>
+                </thead>
+                <tbody id="tabelStoc"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<script src="js/layout.js"></script>
 <script>
-    async function incarcaCatMarfa() {
+    let userCurent = null;
+    let listaCatMarfa = [];
+    let listaStoc = [];
+
+    async function initStoc() {
+        const authRes = await fetch('/api/auth/me');
+        const authData = await authRes.json();
+        if (!authData.authenticated || !['director', 'bucatar'].includes(authData.user.rol)) {
+            alert('Acces permis doar pentru Director și Bucătar.');
+            window.location.href = 'index.html';
+            return;
+        }
+        userCurent = authData.user;
+
+        await incarcaCategoriiMarfa();
+        await incarcaStoc();
+    }
+
+    // ================= CATEGORII MARFĂ =================
+    async function incarcaCategoriiMarfa() {
         const res = await fetch('/api/categorii-marfa');
-        const date = await res.json();
-        const tbody = document.getElementById('tabel-catm');
-        const select = document.getElementById('stoc-cat');
+        if (!res.ok) return;
+        listaCatMarfa = await res.json();
+
+        const tbody = document.getElementById('tabelCatMarfa');
+        const selectCat = document.getElementById('stocCategorie');
         tbody.innerHTML = '';
-        select.innerHTML = '<option value="">Alege categoria...</option>';
-        date.forEach(c => {
-            const enc = encodeURIComponent(JSON.stringify(c));
-            tbody.innerHTML += `<tr>
-                <td>${c.id}</td><td>${c.nume}</td>
-                <td>
-                    <button class="edit" onclick="editeazaCatm('${enc}')">Editează</button>
-                    <button class="delete" onclick="stergeCatm(${c.id})">Șterge</button>
-                </td></tr>`;
-            select.innerHTML += `<option value="${c.id}">${c.nume}</option>`;
+        selectCat.innerHTML = '<option value="">Alege categoria...</option>';
+
+        listaCatMarfa.forEach((c) => {
+            selectCat.innerHTML += `<option value="${c.id}">${c.nume}</option>`;
+            const btnSterge = userCurent.rol === 'director'
+                ? `<button class="btn-pill btn-primary btn-sm" onclick="stergeCatMarfa(${c.id})">Șterge</button>`
+                : '';
+
+            tbody.innerHTML += `
+          <tr>
+            <td><strong>#${c.id}</strong></td>
+            <td>${c.nume}</td>
+            <td>
+              <button class="btn-pill btn-outline btn-sm" onclick="editeazaCatMarfa(${c.id})">Editează</button>
+              ${btnSterge}
+            </td>
+          </tr>
+        `;
         });
     }
 
-    document.getElementById('form-catm').addEventListener('submit', async (e) => {
+    document.getElementById('formCatMarfa').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const id = document.getElementById('catm-id').value;
-        const payload = { nume: document.getElementById('catm-nume').value };
+        const id = document.getElementById('editCatMarfaId').value;
+        const nume = document.getElementById('numeCatMarfa').value;
+
         const res = await fetch(id ? `/api/categorii-marfa/${id}` : '/api/categorii-marfa', {
-            method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nume })
         });
-        if (!res.ok) return alert((await res.json()).error);
-        resetFormCatm(); incarcaCatMarfa(); incarcaStoc();
+
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Eroare la salvare');
+        }
+
+        reseteazaFormCatMarfa();
+        await incarcaCategoriiMarfa();
     });
 
-    function editeazaCatm(enc) {
-        const c = JSON.parse(decodeURIComponent(enc));
-        document.getElementById('catm-id').value = c.id;
-        document.getElementById('catm-nume').value = c.nume;
-        document.getElementById('btn-save-catm').textContent = 'Actualizează';
-        document.getElementById('btn-cancel-catm').style.display = 'inline-block';
+    function editeazaCatMarfa(id) {
+        const c = listaCatMarfa.find((item) => item.id === id);
+        if (!c) return;
+        document.getElementById('editCatMarfaId').value = c.id;
+        document.getElementById('numeCatMarfa').value = c.nume;
+        document.getElementById('btnSubmitCatMarfa').textContent = 'Salvează';
+        document.getElementById('btnCancelCatMarfa').style.display = 'inline-flex';
     }
 
-    function resetFormCatm() {
-        document.getElementById('form-catm').reset(); document.getElementById('catm-id').value = '';
-        document.getElementById('btn-save-catm').textContent = 'Adaugă Categorie';
-        document.getElementById('btn-cancel-catm').style.display = 'none';
+    function reseteazaFormCatMarfa() {
+        document.getElementById('editCatMarfaId').value = '';
+        document.getElementById('numeCatMarfa').value = '';
+        document.getElementById('btnSubmitCatMarfa').textContent = 'Adaugă Categorie';
+        document.getElementById('btnCancelCatMarfa').style.display = 'none';
     }
 
-    async function stergeCatm(id) {
-        if (!confirm('Sigur ștergi această categorie de marfă?')) return;
+    document.getElementById('btnCancelCatMarfa').addEventListener('click', reseteazaFormCatMarfa);
+
+    async function stergeCatMarfa(id) {
+        if (!confirm('Sigur vrei să ștergi această categorie de marfă?')) return;
         const res = await fetch(`/api/categorii-marfa/${id}`, { method: 'DELETE' });
-        if (!res.ok) return alert((await res.json()).error);
-        incarcaCatMarfa(); incarcaStoc();
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Categoria nu poate fi ștearsă (are articole asociate).');
+        }
+        await incarcaCategoriiMarfa();
     }
 
+    // ================= STOC MARFĂ =================
     async function incarcaStoc() {
         const res = await fetch('/api/stoc-marfa');
-        const date = await res.json();
-        const tbody = document.getElementById('tabel-stoc');
+        if (!res.ok) return;
+        listaStoc = await res.json();
+        randeazaStoc();
+    }
+
+    function randeazaStoc() {
+        const filtru = document.getElementById('filtruStocStatus').value;
+        const tbody = document.getElementById('tabelStoc');
         tbody.innerHTML = '';
-        date.forEach(s => {
-            const enc = encodeURIComponent(JSON.stringify(s));
-            const low = parseFloat(s.cantitate) <= parseFloat(s.stoc_minim);
-            const badge = low ? '<span class="badge-low">Stoc Scăzut!</span>' : '<span class="badge-ok">Stoc OK</span>';
-            tbody.innerHTML += `<tr>
-                <td>${s.id}</td><td>${s.nume}</td><td>${s.nume_categorie_marfa}</td>
-                <td><strong>${s.cantitate} ${s.unitate_masura}</strong></td>
-                <td>${s.stoc_minim} ${s.unitate_masura}</td>
-                <td>${s.pret_achizitie || 0} RON</td>
-                <td>${badge}</td>
-                <td>
-                    <button class="edit" onclick="editeazaStoc('${enc}')">Editează</button>
-                    <button class="delete" onclick="stergeStoc(${s.id})">Șterge</button>
-                </td></tr>`;
+
+        const articole = filtru === 'critic'
+            ? listaStoc.filter((s) => Number(s.cantitate) <= Number(s.stoc_minim))
+            : listaStoc;
+
+        articole.forEach((s) => {
+            const esteCritic = Number(s.cantitate) <= Number(s.stoc_minim);
+            const badgeStatus = esteCritic
+                ? '<span class="badge badge-burgundy">Stoc Critic</span>'
+                : '<span class="badge badge-sage">Optim</span>';
+
+            tbody.innerHTML += `
+          <tr>
+            <td><strong>#${s.id}</strong></td>
+            <td style="font-weight: 600; color: var(--text-main);">${s.nume}</td>
+            <td>${s.nume_categorie_marfa}</td>
+            <td><strong>${s.cantitate} ${s.unitate_masura}</strong></td>
+            <td>${s.stoc_minim} ${s.unitate_masura}</td>
+            <td>${badgeStatus}</td>
+            <td>${Number(s.pret_achizitie || 0).toFixed(2)} RON</td>
+            <td>
+              <button class="btn-pill btn-outline btn-sm" onclick="editeazaStoc(${s.id})">Editează</button>
+              <button class="btn-pill btn-primary btn-sm" onclick="stergeStoc(${s.id})">Șterge</button>
+            </td>
+          </tr>
+        `;
         });
     }
 
-    document.getElementById('form-stoc').addEventListener('submit', async (e) => {
+    document.getElementById('filtruStocStatus').addEventListener('change', randeazaStoc);
+
+    document.getElementById('formStoc').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const id = document.getElementById('stoc-id').value;
+        const id = document.getElementById('editStocId').value;
         const payload = {
-            nume: document.getElementById('stoc-nume').value,
-            cantitate: parseFloat(document.getElementById('stoc-cant').value),
-            unitate_masura: document.getElementById('stoc-um').value,
-            stoc_minim: parseFloat(document.getElementById('stoc-min').value) || 0,
-            pret_achizitie: parseFloat(document.getElementById('stoc-pret').value) || 0,
-            id_categorie_marfa: parseInt(document.getElementById('stoc-cat').value)
+            nume: document.getElementById('stocNume').value,
+            id_categorie_marfa: parseInt(document.getElementById('stocCategorie').value, 10),
+            cantitate: parseFloat(document.getElementById('stocCantitate').value),
+            unitate_masura: document.getElementById('stocUnitate').value,
+            stoc_minim: parseFloat(document.getElementById('stocMinim').value),
+            pret_achizitie: parseFloat(document.getElementById('stocPret').value)
         };
+
         const res = await fetch(id ? `/api/stoc-marfa/${id}` : '/api/stoc-marfa', {
-            method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
         });
-        if (!res.ok) return alert((await res.json()).error);
-        resetFormStoc(); incarcaStoc();
+
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Eroare la salvarea articolului');
+        }
+
+        reseteazaFormStoc();
+        await incarcaStoc();
     });
 
-    function editeazaStoc(enc) {
-        const s = JSON.parse(decodeURIComponent(enc));
-        document.getElementById('stoc-id').value = s.id;
-        document.getElementById('stoc-nume').value = s.nume;
-        document.getElementById('stoc-cant').value = s.cantitate;
-        document.getElementById('stoc-um').value = s.unitate_masura;
-        document.getElementById('stoc-min').value = s.stoc_minim;
-        document.getElementById('stoc-pret').value = s.pret_achizitie;
-        document.getElementById('stoc-cat').value = s.id_categorie_marfa;
-        document.getElementById('btn-save-stoc').textContent = 'Actualizează';
-        document.getElementById('btn-cancel-stoc').style.display = 'inline-block';
+    function editeazaStoc(id) {
+        const s = listaStoc.find((item) => item.id === id);
+        if (!s) return;
+
+        document.getElementById('editStocId').value = s.id;
+        document.getElementById('stocNume').value = s.nume;
+        document.getElementById('stocCategorie').value = s.id_categorie_marfa;
+        document.getElementById('stocCantitate').value = s.cantitate;
+        document.getElementById('stocUnitate').value = s.unitate_masura;
+        document.getElementById('stocMinim').value = s.stoc_minim;
+        document.getElementById('stocPret').value = s.pret_achizitie;
+
+        document.getElementById('btnSubmitStoc').textContent = 'Salvează';
+        document.getElementById('btnCancelStoc').style.display = 'inline-flex';
+        document.getElementById('sectiune-stoc').scrollIntoView({ behavior: 'smooth' });
     }
 
-    function resetFormStoc() {
-        document.getElementById('form-stoc').reset(); document.getElementById('stoc-id').value = '';
-        document.getElementById('btn-save-stoc').textContent = 'Adaugă în Stoc';
-        document.getElementById('btn-cancel-stoc').style.display = 'none';
+    function reseteazaFormStoc() {
+        document.getElementById('editStocId').value = '';
+        document.getElementById('formStoc').reset();
+        document.getElementById('btnSubmitStoc').textContent = 'Adaugă în Stoc';
+        document.getElementById('btnCancelStoc').style.display = 'none';
     }
+
+    document.getElementById('btnCancelStoc').addEventListener('click', reseteazaFormStoc);
 
     async function stergeStoc(id) {
-        if (!confirm('Sigur ștergi acest articol din stoc?')) return;
+        if (!confirm('Sigur vrei să ștergi acest articol din stoc?')) return;
         const res = await fetch(`/api/stoc-marfa/${id}`, { method: 'DELETE' });
-        if (!res.ok) return alert((await res.json()).error);
-        incarcaStoc();
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Eroare la ștergere');
+        }
+        await incarcaStoc();
     }
 
-    incarcaCatMarfa().then(incarcaStoc);
+    initStoc();
 </script>
 </body>
 </html>

@@ -1,128 +1,280 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-    <meta charset="UTF-8">
-    <title>Catering - Gestiune Personal</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #333; }
-        nav { background: #2c3e50; padding: 15px 30px; display: flex; gap: 25px; }
-        nav a { color: white; text-decoration: none; font-weight: bold; }
-        nav a.active { color: #f39c12; }
-        .container { max-width: 1150px; margin: 25px auto; padding: 0 20px; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 25px; }
-        h2 { margin-top: 0; color: #2c3e50; }
-        form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
-        input, select, button { padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
-        button { background: #27ae60; color: white; border: none; cursor: pointer; font-weight: bold; }
-        button.edit { background: #2980b9; }
-        button.delete { background: #c0392b; }
-        button.cancel { background: #7f8c8d; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
-        th { background: #ecf0f1; }
-    </style>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Personal & Roluri — Bistro Catering</title>
+    <link rel="stylesheet" href="css/bistro.css" />
 </head>
 <body>
 
-<nav>
-    <a href="index.html">Gestiune Produse</a>
-    <a href="comenzi.html">Gestiune Comenzi</a>
-    <a href="personal.html" class="active">Gestiune Personal</a>
-    <a href="stoc.html">Gestiune Stoc Marfă</a>
-</nav>
-
-<div class="container">
-    <div class="card">
-        <h2>Echipa Catering (Personal)</h2>
-        <form id="form-pers">
-            <input type="hidden" id="pers-id">
-            <input type="text" id="pers-nume" placeholder="Nume complet" required>
-            <input type="email" id="pers-email" placeholder="Email" required>
-            <input type="text" id="pers-tel" placeholder="Telefon">
-            <input type="text" id="pers-functie" placeholder="Funcție (ex: Bucătar, Livrator)" required>
-            <input type="number" step="0.01" id="pers-salariu" placeholder="Salariu (RON)" required>
-            <select id="pers-rol" required></select>
-            <button type="submit" id="btn-save-pers">Adaugă Angajat</button>
-            <button type="button" class="cancel" id="btn-cancel-pers" style="display:none;" onclick="resetFormPers()">Anulează</button>
-        </form>
-        <table>
-            <thead><tr><th>ID</th><th>Nume</th><th>Email</th><th>Telefon</th><th>Funcție</th><th>Rol Sistem</th><th>Salariu</th><th>Acțiuni</th></tr></thead>
-            <tbody id="tabel-pers"></tbody>
-        </table>
+<section class="page-header">
+    <div class="container">
+        <h1>Gestiune Personal & Roluri</h1>
+        <p>Administrarea echipei Bistro Catering, a funcțiilor, salariilor și nivelurilor de acces în aplicație.</p>
     </div>
-</div>
+</section>
 
+<!-- SECȚIUNE 1: ROLURI -->
+<section class="section-cream" id="sectiune-roluri">
+    <div class="container">
+        <h2 style="font-size: 30px; margin-bottom: 6px;">Roluri Sistem</h2>
+        <p style="color: var(--text-light); font-size: 14px;">Definește rolurile de acces (director, bucatar, livrator).</p>
+
+        <form id="formRol" class="form-grid" style="grid-template-columns: 2fr auto auto;">
+            <input type="hidden" id="editRolId" />
+            <input type="text" id="numeRol" placeholder="Denumire rol (ex: manager)" required />
+            <button type="submit" id="btnSubmitRol" class="btn-pill btn-primary">Adaugă Rol</button>
+            <button type="button" id="btnCancelRol" class="btn-pill btn-outline" style="display: none;">Anulează</button>
+        </form>
+
+        <div class="table-wrapper">
+            <table class="bistro-table">
+                <thead>
+                <tr>
+                    <th style="width: 80px;">ID</th>
+                    <th>Denumire Rol</th>
+                    <th style="width: 220px;">Acțiuni</th>
+                </tr>
+                </thead>
+                <tbody id="tabelRoluri"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- SECȚIUNE 2: PERSONAL -->
+<section class="section-white" id="sectiune-personal">
+    <div class="container">
+        <h2 style="font-size: 30px; margin-bottom: 6px;">Echipa Bistro Catering</h2>
+        <p style="color: var(--text-light); font-size: 14px;">Conturile de autentificare și datele contractuale ale angajaților.</p>
+
+        <form id="formPersonal" class="form-grid">
+            <input type="hidden" id="editPersonalId" />
+            <input type="text" id="persNume" placeholder="Nume complet" required />
+            <input type="email" id="persEmail" placeholder="Email autentificare" required />
+            <input type="password" id="persParola" placeholder="Parolă (implicit: parola123)" />
+            <input type="text" id="persTelefon" placeholder="Telefon" />
+            <input type="text" id="persFunctie" placeholder="Funcție (ex: Bucătar Șef)" required />
+            <input type="number" step="0.01" id="persSalariu" placeholder="Salariu (RON)" required />
+            <select id="persRol" required>
+                <option value="">Alege rolul...</option>
+            </select>
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" id="btnSubmitPersonal" class="btn-pill btn-primary" style="width: 100%;">Adaugă Angajat</button>
+                <button type="button" id="btnCancelPersonal" class="btn-pill btn-outline" style="display: none;">Anulează</button>
+            </div>
+        </form>
+
+        <div class="table-wrapper">
+            <table class="bistro-table">
+                <thead>
+                <tr>
+                    <th style="width: 70px;">ID</th>
+                    <th>Nume</th>
+                    <th>Email</th>
+                    <th>Telefon</th>
+                    <th>Funcție</th>
+                    <th>Rol</th>
+                    <th>Salariu</th>
+                    <th style="width: 210px;">Acțiuni</th>
+                </tr>
+                </thead>
+                <tbody id="tabelPersonal"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<script src="js/layout.js"></script>
 <script>
+    let listaRoluri = [];
+    let listaPersonal = [];
+
+    async function initPersonal() {
+        const authRes = await fetch('/api/auth/me');
+        const authData = await authRes.json();
+        if (!authData.authenticated || authData.user.rol !== 'director') {
+            alert('Acces permis doar pentru rolul Director.');
+            window.location.href = 'index.html';
+            return;
+        }
+
+        await incarcaRoluri();
+        await incarcaPersonal();
+    }
+
+    // ================= ROLURI =================
     async function incarcaRoluri() {
         const res = await fetch('/api/roluri');
-        const date = await res.json();
-        const select = document.getElementById('pers-rol');
-        select.innerHTML = '<option value="">Alege rolul...</option>';
-        date.forEach(r => select.innerHTML += `<option value="${r.id}">${r.nume}</option>`);
-    }
+        listaRoluri = await res.json();
 
-    async function incarcaPersonal() {
-        const res = await fetch('/api/personal');
-        const date = await res.json();
-        const tbody = document.getElementById('tabel-pers');
+        const tbody = document.getElementById('tabelRoluri');
+        const selectRol = document.getElementById('persRol');
         tbody.innerHTML = '';
-        date.forEach(p => {
-            const enc = encodeURIComponent(JSON.stringify(p));
-            tbody.innerHTML += `<tr>
-                <td>${p.id}</td><td>${p.nume}</td><td>${p.email}</td><td>${p.telefon || '-'}</td>
-                <td>${p.functie}</td><td><strong>${p.nume_rol}</strong></td><td>${p.salariu} RON</td>
-                <td>
-                    <button class="edit" onclick="editeazaPers('${enc}')">Editează</button>
-                    <button class="delete" onclick="stergePers(${p.id})">Șterge</button>
-                </td></tr>`;
+        selectRol.innerHTML = '<option value="">Alege rolul...</option>';
+
+        listaRoluri.forEach((r) => {
+            selectRol.innerHTML += `<option value="${r.id}">${r.nume}</option>`;
+            tbody.innerHTML += `
+          <tr>
+            <td><strong>#${r.id}</strong></td>
+            <td><span class="badge badge-sage">${r.nume}</span></td>
+            <td>
+              <button class="btn-pill btn-outline btn-sm" onclick="editeazaRol(${r.id})">Editează</button>
+              <button class="btn-pill btn-primary btn-sm" onclick="stergeRol(${r.id})">Șterge</button>
+            </td>
+          </tr>
+        `;
         });
     }
 
-    document.getElementById('form-pers').addEventListener('submit', async (e) => {
+    document.getElementById('formRol').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const id = document.getElementById('pers-id').value;
-        const payload = {
-            nume: document.getElementById('pers-nume').value,
-            email: document.getElementById('pers-email').value,
-            telefon: document.getElementById('pers-tel').value,
-            functie: document.getElementById('pers-functie').value,
-            salariu: parseFloat(document.getElementById('pers-salariu').value) || 0,
-            id_rol: parseInt(document.getElementById('pers-rol').value)
-        };
-        const res = await fetch(id ? `/api/personal/${id}` : '/api/personal', {
-            method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        const id = document.getElementById('editRolId').value;
+        const nume = document.getElementById('numeRol').value;
+
+        const res = await fetch(id ? `/api/roluri/${id}` : '/api/roluri', {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nume })
         });
-        if (!res.ok) return alert((await res.json()).error);
-        resetFormPers(); incarcaPersonal();
+
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Eroare la salvarea rolului');
+        }
+
+        reseteazaFormRol();
+        await incarcaRoluri();
     });
 
-    function editeazaPers(enc) {
-        const p = JSON.parse(decodeURIComponent(enc));
-        document.getElementById('pers-id').value = p.id;
-        document.getElementById('pers-nume').value = p.nume;
-        document.getElementById('pers-email').value = p.email;
-        document.getElementById('pers-tel').value = p.telefon || '';
-        document.getElementById('pers-functie').value = p.functie;
-        document.getElementById('pers-salariu').value = p.salariu;
-        document.getElementById('pers-rol').value = p.id_rol;
-        document.getElementById('btn-save-pers').textContent = 'Actualizează';
-        document.getElementById('btn-cancel-pers').style.display = 'inline-block';
+    function editeazaRol(id) {
+        const r = listaRoluri.find((item) => item.id === id);
+        if (!r) return;
+        document.getElementById('editRolId').value = r.id;
+        document.getElementById('numeRol').value = r.nume;
+        document.getElementById('btnSubmitRol').textContent = 'Salvează';
+        document.getElementById('btnCancelRol').style.display = 'inline-flex';
     }
 
-    function resetFormPers() {
-        document.getElementById('form-pers').reset(); document.getElementById('pers-id').value = '';
-        document.getElementById('btn-save-pers').textContent = 'Adaugă Angajat';
-        document.getElementById('btn-cancel-pers').style.display = 'none';
+    function reseteazaFormRol() {
+        document.getElementById('editRolId').value = '';
+        document.getElementById('numeRol').value = '';
+        document.getElementById('btnSubmitRol').textContent = 'Adaugă Rol';
+        document.getElementById('btnCancelRol').style.display = 'none';
     }
 
-    async function stergePers(id) {
-        if (!confirm('Sigur ștergi acest angajat?')) return;
+    document.getElementById('btnCancelRol').addEventListener('click', reseteazaFormRol);
+
+    async function stergeRol(id) {
+        if (!confirm('Sigur vrei să ștergi acest rol?')) return;
+        const res = await fetch(`/api/roluri/${id}`, { method: 'DELETE' });
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Rolul nu poate fi șters (are angajați asociați).');
+        }
+        await incarcaRoluri();
+    }
+
+    // ================= PERSONAL =================
+    async function incarcaPersonal() {
+        const res = await fetch('/api/personal');
+        if (!res.ok) return;
+        listaPersonal = await res.json();
+
+        const tbody = document.getElementById('tabelPersonal');
+        tbody.innerHTML = '';
+
+        listaPersonal.forEach((p) => {
+            const badgeCls = p.nume_rol === 'director' ? 'badge-burgundy' : 'badge-sage';
+            tbody.innerHTML += `
+          <tr>
+            <td><strong>#${p.id}</strong></td>
+            <td style="font-weight: 600; color: var(--text-main);">${p.nume}</td>
+            <td>${p.email || '-'}</td>
+            <td>${p.telefon || '-'}</td>
+            <td>${p.functie}</td>
+            <td><span class="badge ${badgeCls}">${p.nume_rol}</span></td>
+            <td><strong>${Number(p.salariu || 0).toFixed(2)} RON</strong></td>
+            <td>
+              <button class="btn-pill btn-outline btn-sm" onclick="editeazaPersonal(${p.id})">Editează</button>
+              <button class="btn-pill btn-primary btn-sm" onclick="stergePersonal(${p.id})">Șterge</button>
+            </td>
+          </tr>
+        `;
+        });
+    }
+
+    document.getElementById('formPersonal').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editPersonalId').value;
+        const payload = {
+            nume: document.getElementById('persNume').value,
+            email: document.getElementById('persEmail').value,
+            parola_hash: document.getElementById('persParola').value || 'parola123',
+            telefon: document.getElementById('persTelefon').value,
+            functie: document.getElementById('persFunctie').value,
+            salariu: parseFloat(document.getElementById('persSalariu').value) || 0,
+            id_rol: parseInt(document.getElementById('persRol').value, 10)
+        };
+
+        const res = await fetch(id ? `/api/personal/${id}` : '/api/personal', {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Eroare la salvarea angajatului');
+        }
+
+        reseteazaFormPersonal();
+        await incarcaPersonal();
+    });
+
+    function editeazaPersonal(id) {
+        const p = listaPersonal.find((item) => item.id === id);
+        if (!p) return;
+
+        document.getElementById('editPersonalId').value = p.id;
+        document.getElementById('persNume').value = p.nume;
+        document.getElementById('persEmail').value = p.email || '';
+        document.getElementById('persParola').disabled = true;
+        document.getElementById('persParola').placeholder = 'Parola rămâne neschimbată';
+        document.getElementById('persTelefon').value = p.telefon || '';
+        document.getElementById('persFunctie').value = p.functie;
+        document.getElementById('persSalariu').value = p.salariu;
+        document.getElementById('persRol').value = p.id_rol;
+
+        document.getElementById('btnSubmitPersonal').textContent = 'Salvează';
+        document.getElementById('btnCancelPersonal').style.display = 'inline-flex';
+        document.getElementById('sectiune-personal').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function reseteazaFormPersonal() {
+        document.getElementById('editPersonalId').value = '';
+        document.getElementById('persParola').disabled = false;
+        document.getElementById('persParola').placeholder = 'Parolă (implicit: parola123)';
+        document.getElementById('formPersonal').reset();
+        document.getElementById('btnSubmitPersonal').textContent = 'Adaugă Angajat';
+        document.getElementById('btnCancelPersonal').style.display = 'none';
+    }
+
+    document.getElementById('btnCancelPersonal').addEventListener('click', reseteazaFormPersonal);
+
+    async function stergePersonal(id) {
+        if (!confirm('Sigur vrei să ștergi acest angajat?')) return;
         const res = await fetch(`/api/personal/${id}`, { method: 'DELETE' });
-        if (!res.ok) return alert('Angajatul nu poate fi șters deoarece are comenzi asociate.');
-        incarcaPersonal();
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Nu se poate șterge angajatul (are comenzi asociate).');
+        }
+        await incarcaPersonal();
     }
 
-    incarcaRoluri().then(incarcaPersonal);
+    initPersonal();
 </script>
 </body>
 </html>

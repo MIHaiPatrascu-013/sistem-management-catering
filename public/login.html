@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Autentificare — Bistro Catering</title>
+    <link rel="stylesheet" href="css/bistro.css" />
+</head>
+<body>
+<section class="section-cream" style="min-height: 75vh; display: flex; align-items: center;">
+    <div class="container" style="max-width: 440px;">
+        <div class="bistro-card" style="padding: 36px;">
+            <h1 style="font-size: 32px; text-align: center; margin-bottom: 8px;">Autentificare</h1>
+            <p style="text-align: center; color: var(--text-light); font-size: 14px; margin-bottom: 24px;">
+                Conectează-te cu contul de personal pentru a accesa funcțiile conform rolului tău.
+            </p>
+
+            <form id="loginForm" style="display: flex; flex-direction: column; gap: 16px;">
+                <div>
+                    <label style="font-size: 13px; font-weight: 600;">Email</label>
+                    <input type="email" id="email" class="form-control" placeholder="director@catering.ro" required />
+                </div>
+                <div>
+                    <label style="font-size: 13px; font-weight: 600;">Parolă</label>
+                    <input type="password" id="parola" class="form-control" placeholder="••••••••" required />
+                </div>
+                <div id="loginError" style="color: var(--burgundy); font-size: 13px; display: none;"></div>
+                <button type="submit" class="btn-pill btn-primary" style="width: 100%; margin-top: 6px;">Intră în cont</button>
+            </form>
+
+            <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-soft); font-size: 12px; color: var(--text-light);">
+                <strong>Conturi demo (parolă: <code>parola123</code>):</strong><br/>
+                • Director (acces total): <code>director@catering.ro</code><br/>
+                • Bucătar (meniu, stocuri, comenzi): <code>maria@catering.ro</code><br/>
+                • Livrator (doar comenzi): <code>andrei@catering.ro</code>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script src="js/layout.js"></script>
+<script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('loginError');
+        errBox.style.display = 'none';
+
+        const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: document.getElementById('email').value,
+                parola: document.getElementById('parola').value
+            })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+            window.location.href = 'index.html';
+        } else {
+            errBox.textContent = data.error || 'Date de autentificare incorecte.';
+            errBox.style.display = 'block';
+        }
+    });
+</script>
+</body>
+</html>

@@ -1,233 +1,395 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-    <meta charset="UTF-8">
-    <title>Catering - Gestiune Comenzi</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #333; }
-        nav { background: #2c3e50; padding: 15px 30px; display: flex; gap: 25px; }
-        nav a { color: white; text-decoration: none; font-weight: bold; }
-        nav a.active { color: #f39c12; }
-        .container { max-width: 1150px; margin: 25px auto; padding: 0 20px; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 25px; }
-        h2 { margin-top: 0; color: #2c3e50; }
-        form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
-        input, select, button { padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
-        button { background: #27ae60; color: white; border: none; cursor: pointer; font-weight: bold; }
-        button.edit { background: #2980b9; }
-        button.delete { background: #c0392b; }
-        button.cancel { background: #7f8c8d; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
-        th { background: #ecf0f1; }
-    </style>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Comenzi — Bistro Catering</title>
+    <link rel="stylesheet" href="css/bistro.css" />
 </head>
 <body>
 
-<nav>
-    <a href="index.html">Gestiune Produse</a>
-    <a href="comenzi.html" class="active">Gestiune Comenzi</a>
-    <a href="personal.html">Gestiune Personal</a>
-    <a href="stoc.html">Gestiune Stoc Marfă</a>
-</nav>
+<section class="page-header">
+    <div class="container">
+        <h1>Gestiune Comenzi & Evenimente</h1>
+        <p>Administrează comenzile clienților, statusul livrărilor și preparatele incluse în fiecare comandă.</p>
+    </div>
+</section>
 
-<div class="container">
-    <div class="card">
-        <h2>Comenzi Clienți</h2>
-        <form id="form-com">
-            <input type="hidden" id="com-id">
-            <input type="text" id="com-client" placeholder="Nume client" required>
-            <input type="text" id="com-tel" placeholder="Telefon client" required>
-            <input type="text" id="com-adresa" placeholder="Adresă livrare" required>
-            <select id="com-status">
+<!-- SECȚIUNE 1: COMENZI CLIENȚI -->
+<section class="section-cream" id="sectiune-comenzi">
+    <div class="container">
+        <h2 style="font-size: 30px; margin-bottom: 6px;">Comenzi Clienți</h2>
+        <p style="color: var(--text-light); font-size: 14px;">Totalul fiecărei comenzi se recalculează automat pe baza preparatelor adăugate mai jos.</p>
+
+        <form id="formComanda" class="form-grid" data-requires-role="director,bucatar">
+            <input type="hidden" id="editComandaId" />
+            <input type="hidden" id="editComandaTotal" value="0" />
+            <input type="text" id="numeClient" placeholder="Nume client / firmă" required />
+            <input type="text" id="telefonClient" placeholder="Telefon client" required />
+            <input type="text" id="adresaLivrare" placeholder="Adresă livrare eveniment" required />
+            <select id="statusComanda">
                 <option value="in_asteptare">În așteptare</option>
                 <option value="in_preparare">În preparare</option>
                 <option value="in_livrare">În livrare</option>
                 <option value="livrata">Livrată</option>
                 <option value="anulata">Anulată</option>
             </select>
-            <select id="com-angajat" required></select>
-            <input type="hidden" id="com-total" value="0">
-            <button type="submit" id="btn-save-com">Adaugă Comandă</button>
-            <button type="button" class="cancel" id="btn-cancel-com" style="display:none;" onclick="resetFormCom()">Anulează</button>
+            <select id="idPersonal" required>
+                <option value="">Responsabil comandă...</option>
+            </select>
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" id="btnSubmitComanda" class="btn-pill btn-primary" style="width: 100%;">Adaugă Comandă</button>
+                <button type="button" id="btnCancelComanda" class="btn-pill btn-outline" style="display: none;">Anulează</button>
+            </div>
         </form>
-        <table>
-            <thead><tr><th>ID</th><th>Client</th><th>Telefon</th><th>Adresă</th><th>Status</th><th>Total</th><th>Responsabil</th><th>Acțiuni</th></tr></thead>
-            <tbody id="tabel-com"></tbody>
-        </table>
-    </div>
 
-    <div class="card">
-        <h2>Produse pe Comandă (Detalii Comandă)</h2>
-        <form id="form-det">
-            <input type="hidden" id="det-edit-mode" value="false">
-            <select id="det-comanda" required></select>
-            <select id="det-produs" required onchange="actualizeazaPretUnit()"></select>
-            <input type="number" id="det-cant" placeholder="Cantitate" min="1" value="1" required>
-            <input type="number" step="0.01" id="det-pret" placeholder="Preț unitar (RON)" required>
-            <button type="submit" id="btn-save-det">Adaugă Produs în Comandă</button>
-            <button type="button" class="cancel" id="btn-cancel-det" style="display:none;" onclick="resetFormDet()">Anulează</button>
+        <div class="table-wrapper">
+            <table class="bistro-table">
+                <thead>
+                <tr>
+                    <th style="width: 70px;">ID</th>
+                    <th>Client</th>
+                    <th>Telefon</th>
+                    <th>Adresă Livrare</th>
+                    <th>Status</th>
+                    <th>Total</th>
+                    <th>Responsabil</th>
+                    <th style="width: 210px;">Acțiuni</th>
+                </tr>
+                </thead>
+                <tbody id="tabelComenzi"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- SECȚIUNE 2: DETALII COMANDĂ (PREPARATE) -->
+<section class="section-white" id="sectiune-detalii">
+    <div class="container">
+        <h2 style="font-size: 30px; margin-bottom: 6px;">Preparate pe Comandă (Detalii)</h2>
+        <p style="color: var(--text-light); font-size: 14px;">Asociază preparatele din meniu și cantitățile aferente fiecărei comenzi.</p>
+
+        <form id="formDetaliu" class="form-grid" data-requires-role="director,bucatar">
+            <input type="hidden" id="editDetaliuMode" value="" />
+            <select id="detaliuComandaId" required>
+                <option value="">Alege comanda...</option>
+            </select>
+            <select id="detaliuProdusId" required>
+                <option value="">Alege preparatul...</option>
+            </select>
+            <input type="number" id="detaliuCantitate" min="1" value="1" placeholder="Cantitate (porții)" required />
+            <input type="number" step="0.01" id="detaliuPretUnitar" placeholder="Preț unitar (RON)" required />
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" id="btnSubmitDetaliu" class="btn-pill btn-primary" style="width: 100%;">Adaugă Preparat</button>
+                <button type="button" id="btnCancelDetaliu" class="btn-pill btn-outline" style="display: none;">Anulează</button>
+            </div>
         </form>
-        <table>
-            <thead><tr><th>Comandă</th><th>Produs (Gramaj)</th><th>Cantitate</th><th>Preț Unitar</th><th>Subtotal</th><th>Acțiuni</th></tr></thead>
-            <tbody id="tabel-det"></tbody>
-        </table>
-    </div>
-</div>
 
+        <div class="table-wrapper">
+            <table class="bistro-table">
+                <thead>
+                <tr>
+                    <th>Comandă</th>
+                    <th>Preparat</th>
+                    <th>Gramaj</th>
+                    <th>Cantitate</th>
+                    <th>Preț Unitar</th>
+                    <th>Subtotal</th>
+                    <th class="col-actiuni-detalii" style="width: 210px;">Acțiuni</th>
+                </tr>
+                </thead>
+                <tbody id="tabelDetalii"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<script src="js/layout.js"></script>
 <script>
-    let produseCache = [];
+    let userCurent = null;
+    let listaComenzi = [];
+    let listaProduse = [];
+    let listaDetalii = [];
 
-    async function incarcaResurse() {
-        const [resPers, resProd] = await Promise.all([fetch('/api/personal'), fetch('/api/produse')]);
-        const personal = await resPers.json();
-        produseCache = await resProd.json();
+    const eticheteStatus = {
+        in_asteptare: { text: 'În așteptare', cls: 'badge-burgundy' },
+        in_preparare: { text: 'În preparare', cls: 'badge-sage' },
+        in_livrare: { text: 'În livrare', cls: 'badge-sage' },
+        livrata: { text: 'Livrată', cls: 'badge-sage' },
+        anulata: { text: 'Anulată', cls: 'badge-burgundy' }
+    };
 
-        const selAng = document.getElementById('com-angajat');
-        selAng.innerHTML = '<option value="">Alege responsabil...</option>';
-        personal.forEach(p => selAng.innerHTML += `<option value="${p.id}">${p.nume} (${p.functie})</option>`);
+    async function initComenzi() {
+        const authRes = await fetch('/api/auth/me');
+        const authData = await authRes.json();
+        if (!authData.authenticated) {
+            window.location.href = 'login.html';
+            return;
+        }
+        userCurent = authData.user;
 
-        const selProd = document.getElementById('det-produs');
-        selProd.innerHTML = '<option value="">Alege preparatul...</option>';
-        produseCache.forEach(p => selProd.innerHTML += `<option value="${p.id}">[${p.nume_categorie}] ${p.nume} (${p.gramaj}) - ${p.pret} RON</option>`);
+        const poateEditaDetalii = ['director', 'bucatar'].includes(userCurent.rol);
+        document.querySelectorAll('.col-actiuni-detalii').forEach((el) => {
+            el.style.display = poateEditaDetalii ? '' : 'none';
+        });
+
+        await incarcaPersonal();
+        await incarcaProduse();
+        await incarcaComenzi();
+        await incarcaDetalii();
     }
 
-    function actualizeazaPretUnit() {
-        const idProd = parseInt(document.getElementById('det-produs').value);
-        const prod = produseCache.find(p => p.id === idProd);
-        if (prod) document.getElementById('det-pret').value = prod.pret;
+    async function incarcaPersonal() {
+        const select = document.getElementById('idPersonal');
+        select.innerHTML = '<option value="">Responsabil comandă...</option>';
+
+        const res = await fetch('/api/personal');
+        if (res.ok) {
+            const angajati = await res.json();
+            angajati.forEach((a) => {
+                select.innerHTML += `<option value="${a.id}">${a.nume} (${a.functie})</option>`;
+            });
+        } else if (userCurent) {
+            select.innerHTML += `<option value="${userCurent.id}" selected>${userCurent.nume} (${userCurent.rol})</option>`;
+        }
     }
 
+    async function incarcaProduse() {
+        const res = await fetch('/api/produse');
+        listaProduse = await res.json();
+        const select = document.getElementById('detaliuProdusId');
+        select.innerHTML = '<option value="">Alege preparatul...</option>';
+        listaProduse.forEach((p) => {
+            select.innerHTML += `<option value="${p.id}" data-pret="${p.pret}">${p.nume} (${Number(p.pret).toFixed(2)} RON)</option>`;
+        });
+    }
+
+    document.getElementById('detaliuProdusId').addEventListener('change', (e) => {
+        if (document.getElementById('editDetaliuMode').value) return;
+        const opt = e.target.options[e.target.selectedIndex];
+        const pret = opt ? opt.getAttribute('data-pret') : '';
+        if (pret) document.getElementById('detaliuPretUnitar').value = pret;
+    });
+
+    // ================= CRUD COMENZI =================
     async function incarcaComenzi() {
         const res = await fetch('/api/comenzi');
-        const date = await res.json();
-        const tbody = document.getElementById('tabel-com');
-        const selCom = document.getElementById('det-comanda');
+        if (!res.ok) return;
+        listaComenzi = await res.json();
+
+        const tbody = document.getElementById('tabelComenzi');
+        const selectDetalii = document.getElementById('detaliuComandaId');
         tbody.innerHTML = '';
-        selCom.innerHTML = '<option value="">Alege comanda...</option>';
-        date.forEach(c => {
-            const enc = encodeURIComponent(JSON.stringify(c));
-            tbody.innerHTML += `<tr>
-                <td>#${c.id}</td><td>${c.nume_client}</td><td>${c.telefon_client}</td><td>${c.adresa_livrare}</td>
-                <td>${c.status_comanda}</td><td><strong>${c.total} RON</strong></td><td>${c.nume_angajat}</td>
-                <td>
-                    <button class="edit" onclick="editeazaCom('${enc}')">Editează</button>
-                    <button class="delete" onclick="stergeCom(${c.id})">Șterge</button>
-                </td></tr>`;
-            selCom.innerHTML += `<option value="${c.id}">Comanda #${c.id} - ${c.nume_client}</option>`;
+        selectDetalii.innerHTML = '<option value="">Alege comanda...</option>';
+
+        listaComenzi.forEach((c) => {
+            selectDetalii.innerHTML += `<option value="${c.id}">#${c.id} — ${c.nume_client}</option>`;
+            const st = eticheteStatus[c.status_comanda] || { text: c.status_comanda, cls: 'badge-sage' };
+            const btnSterge = userCurent.rol === 'director'
+                ? `<button class="btn-pill btn-primary btn-sm" onclick="stergeComanda(${c.id})">Șterge</button>`
+                : '';
+
+            tbody.innerHTML += `
+          <tr>
+            <td><strong>#${c.id}</strong></td>
+            <td style="font-weight: 600; color: var(--text-main);">${c.nume_client}</td>
+            <td>${c.telefon_client}</td>
+            <td>${c.adresa_livrare}</td>
+            <td><span class="badge ${st.cls}">${st.text}</span></td>
+            <td><strong>${Number(c.total || 0).toFixed(2)} RON</strong></td>
+            <td>${c.nume_angajat}</td>
+            <td>
+              <button class="btn-pill btn-outline btn-sm" onclick="editeazaComanda(${c.id})">Editează</button>
+              ${btnSterge}
+            </td>
+          </tr>
+        `;
         });
     }
 
-    document.getElementById('form-com').addEventListener('submit', async (e) => {
+    document.getElementById('formComanda').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const id = document.getElementById('com-id').value;
+        const id = document.getElementById('editComandaId').value;
         const payload = {
-            nume_client: document.getElementById('com-client').value,
-            telefon_client: document.getElementById('com-tel').value,
-            adresa_livrare: document.getElementById('com-adresa').value,
-            status_comanda: document.getElementById('com-status').value,
-            total: parseFloat(document.getElementById('com-total').value) || 0,
-            id_personal: parseInt(document.getElementById('com-angajat').value)
+            nume_client: document.getElementById('numeClient').value,
+            telefon_client: document.getElementById('telefonClient').value,
+            adresa_livrare: document.getElementById('adresaLivrare').value,
+            status_comanda: document.getElementById('statusComanda').value,
+            total: parseFloat(document.getElementById('editComandaTotal').value) || 0,
+            id_personal: parseInt(document.getElementById('idPersonal').value, 10)
         };
+
         const res = await fetch(id ? `/api/comenzi/${id}` : '/api/comenzi', {
-            method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
         });
-        if (!res.ok) return alert((await res.json()).error);
-        resetFormCom(); incarcaComenzi();
+
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Eroare la salvarea comenzii');
+        }
+
+        reseteazaFormComanda();
+        await incarcaComenzi();
     });
 
-    function editeazaCom(enc) {
-        const c = JSON.parse(decodeURIComponent(enc));
-        document.getElementById('com-id').value = c.id;
-        document.getElementById('com-client').value = c.nume_client;
-        document.getElementById('com-tel').value = c.telefon_client;
-        document.getElementById('com-adresa').value = c.adresa_livrare;
-        document.getElementById('com-status').value = c.status_comanda;
-        document.getElementById('com-total').value = c.total;
-        document.getElementById('com-angajat').value = c.id_personal;
-        document.getElementById('btn-save-com').textContent = 'Actualizează';
-        document.getElementById('btn-cancel-com').style.display = 'inline-block';
+    function editeazaComanda(id) {
+        const c = listaComenzi.find((item) => item.id === id);
+        if (!c) return;
+
+        const form = document.getElementById('formComanda');
+        form.classList.remove('role-hidden');
+
+        document.getElementById('editComandaId').value = c.id;
+        document.getElementById('editComandaTotal').value = c.total || 0;
+        document.getElementById('numeClient').value = c.nume_client;
+        document.getElementById('telefonClient').value = c.telefon_client;
+        document.getElementById('adresaLivrare').value = c.adresa_livrare;
+        document.getElementById('statusComanda').value = c.status_comanda;
+
+        const selectPers = document.getElementById('idPersonal');
+        if (![...selectPers.options].some((o) => Number(o.value) === Number(c.id_personal))) {
+            selectPers.innerHTML += `<option value="${c.id_personal}">${c.nume_angajat}</option>`;
+        }
+        selectPers.value = c.id_personal;
+
+        document.getElementById('btnSubmitComanda').textContent = 'Salvează';
+        document.getElementById('btnCancelComanda').style.display = 'inline-flex';
+        document.getElementById('sectiune-comenzi').scrollIntoView({ behavior: 'smooth' });
     }
 
-    function resetFormCom() {
-        document.getElementById('form-com').reset(); document.getElementById('com-id').value = '';
-        document.getElementById('com-total').value = '0';
-        document.getElementById('btn-save-com').textContent = 'Adaugă Comandă';
-        document.getElementById('btn-cancel-com').style.display = 'none';
+    function reseteazaFormComanda() {
+        document.getElementById('editComandaId').value = '';
+        document.getElementById('editComandaTotal').value = '0';
+        document.getElementById('formComanda').reset();
+        document.getElementById('btnSubmitComanda').textContent = 'Adaugă Comandă';
+        document.getElementById('btnCancelComanda').style.display = 'none';
+
+        if (userCurent && userCurent.rol === 'livrator') {
+            document.getElementById('formComanda').classList.add('role-hidden');
+        }
     }
 
-    async function stergeCom(id) {
-        if (!confirm('Sigur ștergi această comandă?')) return;
+    document.getElementById('btnCancelComanda').addEventListener('click', reseteazaFormComanda);
+
+    async function stergeComanda(id) {
+        if (!confirm('Sigur vrei să ștergi această comandă?')) return;
         const res = await fetch(`/api/comenzi/${id}`, { method: 'DELETE' });
-        if (!res.ok) return alert((await res.json()).error);
-        incarcaComenzi(); incarcaDetalii();
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Eroare la ștergere');
+        }
+        await incarcaComenzi();
+        await incarcaDetalii();
     }
 
+    // ================= CRUD DETALII COMANDĂ =================
     async function incarcaDetalii() {
         const res = await fetch('/api/detalii-comanda');
-        const date = await res.json();
-        const tbody = document.getElementById('tabel-det');
+        if (!res.ok) return;
+        listaDetalii = await res.json();
+
+        const tbody = document.getElementById('tabelDetalii');
         tbody.innerHTML = '';
-        date.forEach(d => {
-            const enc = encodeURIComponent(JSON.stringify(d));
-            const sub = (d.cantitate * d.pret_unitar).toFixed(2);
-            tbody.innerHTML += `<tr>
-                <td>#${d.id_comanda} (${d.nume_client})</td><td>${d.nume_produs} (${d.gramaj})</td>
-                <td>${d.cantitate}</td><td>${d.pret_unitar} RON</td><td>${sub} RON</td>
-                <td>
-                    <button class="edit" onclick="editeazaDet('${enc}')">Editează</button>
-                    <button class="delete" onclick="stergeDet(${d.id_comanda}, ${d.id_produs})">Elimină</button>
-                </td></tr>`;
+        const poateEdita = ['director', 'bucatar'].includes(userCurent.rol);
+
+        listaDetalii.forEach((d) => {
+            const subtotal = Number(d.cantitate) * Number(d.pret_unitar);
+            const actiuniHTML = poateEdita
+                ? `<td>
+               <button class="btn-pill btn-outline btn-sm" onclick="editeazaDetaliu(${d.id_comanda}, ${d.id_produs})">Editează</button>
+               <button class="btn-pill btn-primary btn-sm" onclick="stergeDetaliu(${d.id_comanda}, ${d.id_produs})">Șterge</button>
+             </td>`
+                : '';
+
+            tbody.innerHTML += `
+          <tr>
+            <td><strong>#${d.id_comanda}</strong> (${d.nume_client})</td>
+            <td style="font-weight: 600; color: var(--text-main);">${d.nume_produs}</td>
+            <td>${d.gramaj}</td>
+            <td>${d.cantitate} buc</td>
+            <td>${Number(d.pret_unitar).toFixed(2)} RON</td>
+            <td><strong>${subtotal.toFixed(2)} RON</strong></td>
+            ${actiuniHTML}
+          </tr>
+        `;
         });
     }
 
-    document.getElementById('form-det').addEventListener('submit', async (e) => {
+    document.getElementById('formDetaliu').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const isEdit = document.getElementById('det-edit-mode').value === 'true';
-        const id_comanda = parseInt(document.getElementById('det-comanda').value);
-        const id_produs = parseInt(document.getElementById('det-produs').value);
+        const isEdit = document.getElementById('editDetaliuMode').value === '1';
+        const idComanda = document.getElementById('detaliuComandaId').value;
+        const idProdus = document.getElementById('detaliuProdusId').value;
+
         const payload = {
-            id_comanda, id_produs,
-            cantitate: parseInt(document.getElementById('det-cant').value),
-            pret_unitar: parseFloat(document.getElementById('det-pret').value)
+            id_comanda: parseInt(idComanda, 10),
+            id_produs: parseInt(idProdus, 10),
+            cantitate: parseInt(document.getElementById('detaliuCantitate').value, 10),
+            pret_unitar: parseFloat(document.getElementById('detaliuPretUnitar').value)
         };
-        const url = isEdit ? `/api/detalii-comanda/${id_comanda}/${id_produs}` : '/api/detalii-comanda';
+
+        const url = isEdit
+            ? `/api/detalii-comanda/${idComanda}/${idProdus}`
+            : '/api/detalii-comanda';
+
         const res = await fetch(url, {
-            method: isEdit ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+            method: isEdit ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
         });
-        if (!res.ok) return alert('Produsul există deja pe această comandă (folosește Editează).');
-        resetFormDet(); incarcaDetalii(); incarcaComenzi();
+
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Eroare la salvare (verifică să nu fie duplicat preparatul pe aceeași comandă)');
+        }
+
+        reseteazaFormDetaliu();
+        await incarcaComenzi();
+        await incarcaDetalii();
     });
 
-    function editeazaDet(enc) {
-        const d = JSON.parse(decodeURIComponent(enc));
-        document.getElementById('det-edit-mode').value = 'true';
-        document.getElementById('det-comanda').value = d.id_comanda;
-        document.getElementById('det-comanda').disabled = true;
-        document.getElementById('det-produs').value = d.id_produs;
-        document.getElementById('det-produs').disabled = true;
-        document.getElementById('det-cant').value = d.cantitate;
-        document.getElementById('det-pret').value = d.pret_unitar;
-        document.getElementById('btn-save-det').textContent = 'Actualizează Cantitate';
-        document.getElementById('btn-cancel-det').style.display = 'inline-block';
+    function editeazaDetaliu(idComanda, idProdus) {
+        const d = listaDetalii.find((item) => item.id_comanda === idComanda && item.id_produs === idProdus);
+        if (!d) return;
+
+        document.getElementById('editDetaliuMode').value = '1';
+        document.getElementById('detaliuComandaId').value = d.id_comanda;
+        document.getElementById('detaliuProdusId').value = d.id_produs;
+        document.getElementById('detaliuComandaId').disabled = true;
+        document.getElementById('detaliuProdusId').disabled = true;
+        document.getElementById('detaliuCantitate').value = d.cantitate;
+        document.getElementById('detaliuPretUnitar').value = d.pret_unitar;
+
+        document.getElementById('btnSubmitDetaliu').textContent = 'Actualizează';
+        document.getElementById('btnCancelDetaliu').style.display = 'inline-flex';
+        document.getElementById('sectiune-detalii').scrollIntoView({ behavior: 'smooth' });
     }
 
-    function resetFormDet() {
-        document.getElementById('form-det').reset();
-        document.getElementById('det-edit-mode').value = 'false';
-        document.getElementById('det-comanda').disabled = false;
-        document.getElementById('det-produs').disabled = false;
-        document.getElementById('btn-save-det').textContent = 'Adaugă Produs în Comandă';
-        document.getElementById('btn-cancel-det').style.display = 'none';
+    function reseteazaFormDetaliu() {
+        document.getElementById('editDetaliuMode').value = '';
+        document.getElementById('detaliuComandaId').disabled = false;
+        document.getElementById('detaliuProdusId').disabled = false;
+        document.getElementById('formDetaliu').reset();
+        document.getElementById('btnSubmitDetaliu').textContent = 'Adaugă Preparat';
+        document.getElementById('btnCancelDetaliu').style.display = 'none';
     }
 
-    async function stergeDet(idComanda, idProdus) {
-        if (!confirm('Elimini acest produs din comandă?')) return;
-        await fetch(`/api/detalii-comanda/${idComanda}/${idProdus}`, { method: 'DELETE' });
-        incarcaDetalii(); incarcaComenzi();
+    document.getElementById('btnCancelDetaliu').addEventListener('click', reseteazaFormDetaliu);
+
+    async function stergeDetaliu(idComanda, idProdus) {
+        if (!confirm('Elimini acest preparat din comandă?')) return;
+        const res = await fetch(`/api/detalii-comanda/${idComanda}/${idProdus}`, { method: 'DELETE' });
+        if (!res.ok) {
+            const err = await res.json();
+            return alert(err.error || 'Eroare la ștergere');
+        }
+        await incarcaComenzi();
+        await incarcaDetalii();
     }
 
-    incarcaResurse().then(() => { incarcaComenzi(); incarcaDetalii(); });
+    initComenzi();
 </script>
 </body>
 </html>
